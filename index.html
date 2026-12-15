@@ -3011,20 +3011,11 @@ function licComputeAll(rawRows) {
     }))
     .sort((a, b) => a.fechaCierre - b.fechaCierre);
 
-  // Licitaciones en que CINSA ofertó y que ya cerraron pero aun no se
-  // resuelven (no estan Adjudicada, Desierta ni Revocada) -- pendientes de
-  // resultado, con el valor de la oferta presentada.
+  // Licitaciones con Estado 'Cerrada' (columna F) y donde CINSA no marcó
+  // explícitamente como 'No Ofertada' (columna G) -- pendientes de resultado.
   const LIC_ESTADOS_RESUELTOS = ['adjudicada', 'desierta', 'revocada'];
-  const pendientes = participamos
-    .filter(r => {
-      const e = r.estado.toLowerCase();
-      // Excluir si el estado ya está resuelto o aún está publicada (abierta)
-      if (LIC_ESTADOS_RESUELTOS.includes(e) || e === 'publicada') return false;
-      // Si hay estado no vacío y no resuelto → pendiente
-      if (e !== '') return true;
-      // Estado vacío: incluir solo si Resultado indica que CINSA está esperando
-      return r.resultado === 'Aceptada' || r.resultado === 'Ofertada';
-    })
+  const pendientes = rows
+    .filter(r => r.estado.toLowerCase() === 'cerrada' && r.resultado !== 'No Ofertada')
     .map(r => ({
       nro: r.nro, nombre: r.nombre, organismo: r.organismo, tipo: r.tipo,
       estado: r.estado, presupuesto: r.presupuesto,
