@@ -3059,7 +3059,7 @@ function licComputeAll(rawRows) {
 
 async function fetchLicitacionesCSV() {
   try {
-    const res = await fetch(LIC_CSV_URL, { cache: 'no-store' });
+    const res = await fetch(`${LIC_CSV_URL}&_t=${Date.now()}`, { cache: 'no-store' });
     if (!res.ok) return;
     const text = await res.text();
     const rawRows = licCargarCSV(text);
