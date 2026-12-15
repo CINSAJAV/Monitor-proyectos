@@ -3018,7 +3018,12 @@ function licComputeAll(rawRows) {
   const pendientes = participamos
     .filter(r => {
       const e = r.estado.toLowerCase();
-      return e && e !== 'publicada' && !LIC_ESTADOS_RESUELTOS.includes(e);
+      // Excluir si el estado ya está resuelto o aún está publicada (abierta)
+      if (LIC_ESTADOS_RESUELTOS.includes(e) || e === 'publicada') return false;
+      // Si hay estado no vacío y no resuelto → pendiente
+      if (e !== '') return true;
+      // Estado vacío: incluir solo si Resultado indica que CINSA está esperando
+      return r.resultado === 'Aceptada' || r.resultado === 'Ofertada';
     })
     .map(r => ({
       nro: r.nro, nombre: r.nombre, organismo: r.organismo, tipo: r.tipo,
