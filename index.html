@@ -2680,7 +2680,11 @@ async function fetchProyectosCSV() {
 // ══════════════════════════════════════════════════════
 // LICITACIONES — SINCRONIZACIÓN AUTOMÁTICA CON GOOGLE SHEETS
 // ══════════════════════════════════════════════════════
-const LIC_CSV_URL = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vSEooXsnmgoqS26qiFGRQsQJqcYINv6tzHWRsTGRssf3T4nkm-5CDA2Qzle7tqmv5iFzaPtgWL9kJVZ/pub?gid=2097258325&single=true&output=csv';
+// URL de exportación directa (datos en tiempo real, sin caché de Google).
+// Requiere que el Sheet tenga acceso "Cualquiera con el enlace puede ver".
+const LIC_CSV_URL = 'https://docs.google.com/spreadsheets/d/1somZVvfmmH72gvrD9YCE63EHmV8aogxCjXByKrG1w9g/export?format=csv&gid=2097258325';
+// Fallback: URL publicada (snapshot cacheada, puede tener hasta 30 min de delay)
+const LIC_CSV_URL_PUB = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vSEooXsnmgoqS26qiFGRQsQJqcYINv6tzHWRsTGRssf3T4nkm-5CDA2Qzle7tqmv5iFzaPtgWL9kJVZ/pub?gid=2097258325&single=true&output=csv';
 const LIC_HEADER_MATCH = {
   'nro. de la adquisicion': 'Nro',
   'nombre de la adquisicion': 'Nombre',
@@ -3054,14 +3058,25 @@ function licComputeAll(rawRows) {
 }
 
 async function fetchLicitacionesCSV() {
-  try {
-    const res = await fetch(`${LIC_CSV_URL}&_t=${Date.now()}`, { cache: 'no-store' });
-    if (!res.ok) return;
+  const tryFetch = async (url) => {
+    const res = await fetch(`${url}&_t=${Date.now()}`, { cache: 'no-store' });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const text = await res.text();
+    // Si Google devolvió HTML (p.ej. login redirect), el texto no tiene headers CSV
+    if (text.trimStart().startsWith('<')) throw new Error('HTML response');
+    return text;
+  };
+  try {
+    let text;
+    try {
+      text = await tryFetch(LIC_CSV_URL); // exportación directa (tiempo real)
+    } catch (_) {
+      text = await tryFetch(LIC_CSV_URL_PUB); // fallback: URL publicada
+    }
     const rawRows = licCargarCSV(text);
-    if (!rawRows || rawRows.length < 400) return; // filtro activo o CSV vacio -> no pisar los datos buenos
+    if (!rawRows || rawRows.length < 400) return;
     const nuevo = licComputeAll(rawRows);
-    if (nuevo.kpi.total_participadas < 100) return; // resguardo adicional
+    if (nuevo.kpi.total_participadas < 100) return;
     LIC = nuevo;
     if (document.getElementById('view-licitaciones').classList.contains('active')) {
       renderLicitaciones();
