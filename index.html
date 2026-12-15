@@ -1124,7 +1124,7 @@ function licRenderPendientes() {
       <div class="label">En Evaluación</div>
       <div class="value">${items.length}</div>
       <div class="sub">licitaciones pendientes de resultado</div>
-      <div style="font-size:9px;color:var(--text-muted);margin-top:4px;word-break:break-all">DEBUG: ${debugTxt || 'sin datos'}</div>
+      <div style="font-size:9px;color:var(--text-muted);margin-top:4px;word-break:break-all">DEBUG: ${LIC_FETCH_ERR || (debugTxt ? `estados: ${debugTxt}` : 'fetch no ejecutado aún')}</div>
     </div>
     <div class="kpi-card yellow">
       <div class="label">Valor Ofertado (Neto)</div>
@@ -3066,31 +3066,41 @@ function licComputeAll(rawRows) {
   };
 }
 
+let LIC_FETCH_ERR = '';
 async function fetchLicitacionesCSV() {
   const tryFetch = async (url) => {
     const res = await fetch(`${url}&_t=${Date.now()}`, { cache: 'no-store' });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const text = await res.text();
-    // Si Google devolvió HTML (p.ej. login redirect), el texto no tiene headers CSV
-    if (text.trimStart().startsWith('<')) throw new Error('HTML response');
+    if (text.trimStart().startsWith('<')) throw new Error('HTML response (posible login redirect)');
     return text;
   };
   try {
-    let text;
+    let text, urlUsed = '';
     try {
-      text = await tryFetch(LIC_CSV_URL); // exportación directa (tiempo real)
-    } catch (_) {
-      text = await tryFetch(LIC_CSV_URL_PUB); // fallback: URL publicada
+      text = await tryFetch(LIC_CSV_URL);
+      urlUsed = 'export';
+    } catch (e1) {
+      LIC_FETCH_ERR = `export: ${e1.message}`;
+      try {
+        text = await tryFetch(LIC_CSV_URL_PUB);
+        urlUsed = 'pub';
+        LIC_FETCH_ERR = '';
+      } catch (e2) {
+        LIC_FETCH_ERR = `export: ${e1.message} | pub: ${e2.message}`;
+        return;
+      }
     }
     const rawRows = licCargarCSV(text);
-    if (!rawRows || rawRows.length < 400) return;
+    if (!rawRows) { LIC_FETCH_ERR = `CSV no parseado (urlUsed:${urlUsed})`; return; }
+    if (rawRows.length < 50) { LIC_FETCH_ERR = `Solo ${rawRows.length} filas (urlUsed:${urlUsed})`; return; }
     const nuevo = licComputeAll(rawRows);
-    if (nuevo.kpi.total_participadas < 100) return;
+    LIC_FETCH_ERR = '';
     LIC = nuevo;
     if (document.getElementById('view-licitaciones').classList.contains('active')) {
       renderLicitaciones();
     }
-  } catch (_) { /* sin red -> usa los datos ya cargados */ }
+  } catch (e) { LIC_FETCH_ERR = `excepcion: ${e.message}`; }
 }
 
 // ══════════════════════════════════════════════════════

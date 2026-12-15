@@ -1,4 +1,4 @@
-const CACHE = 'cinsa-v38';
+const CACHE = 'cinsa-v39';
 const ASSETS = [
   '/',
   '/index.html'
