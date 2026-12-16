@@ -2953,12 +2953,12 @@ function licComputeAll(rawRows) {
   rows.forEach(r => { if (r.empresa) r.empresa = canonical[r.empresa]; });
 
   rows.forEach(r => {
-    // 'Adjudicada' = ganamos definitivamente.
-    // 'Aceptada' solo cuenta como win cuando el portal también dice Adjudicada;
-    // 'Aceptada' + Estado 'Cerrada' = oferta presentada, esperando resultado (pendiente).
-    r.cinsaWin = r.resultado === 'Adjudicada' ||
-                 (r.resultado === 'Aceptada' && r.estado.toLowerCase() === 'adjudicada');
-    r.winner = r.cinsaWin ? 'CINSA' : (r.empresa || null);
+    // EmpresaAdj es la fuente de verdad para saber quién ganó cada licitación
+    // (igual que para todos los demás competidores). ResultadoCINSA='Adjudicada'
+    // es un campo interno que puede estar desactualizado o referirse a que
+    // CINSA aceptó participar, no a que el portal la adjudicó a CINSA.
+    r.winner = r.empresa || null;
+    r.cinsaWin = !!r.winner && licStripAccents(r.winner).toUpperCase() === 'CINSA';
   });
 
   const participamos = rows.filter(r => r.resultado !== 'No Ofertada' && r.resultado !== 'Sin dato');
