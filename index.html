@@ -3091,7 +3091,18 @@ async function fetchLicitacionesCSV() {
         return;
       }
     }
-    const rawRows = licCargarCSV(text);
+    let rawRows = licCargarCSV(text);
+    // Si el export URL devolvió la hoja equivocada (sin headers de licitaciones),
+    // intentar el pub URL como segundo intento.
+    if (!rawRows && urlUsed === 'export') {
+      try {
+        const text2 = await tryFetch(LIC_CSV_URL_PUB);
+        rawRows = licCargarCSV(text2);
+        urlUsed = 'pub-fallback';
+      } catch (e3) {
+        LIC_FETCH_ERR = `export: hoja incorrecta | pub-fallback: ${e3.message}`; return;
+      }
+    }
     if (!rawRows) { LIC_FETCH_ERR = `CSV no parseado (urlUsed:${urlUsed})`; return; }
     if (rawRows.length < 50) { LIC_FETCH_ERR = `Solo ${rawRows.length} filas (urlUsed:${urlUsed})`; return; }
     const nuevo = licComputeAll(rawRows);
