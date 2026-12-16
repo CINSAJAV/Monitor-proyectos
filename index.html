@@ -1112,19 +1112,11 @@ function licRenderPendientes() {
   const items = LIC.pendientes || [];
   const valorTotal = items.reduce((s, i) => s + i.ofertaNeto, 0);
   const presTotal = items.reduce((s, i) => s + i.presupuesto, 0);
-  // DEBUG TEMPORAL: conteo de estados únicos en el CSV
-  const estadoDebug = {};
-  (LIC._debug_rows || []).forEach(r => {
-    const e = r || '(vacío)';
-    estadoDebug[e] = (estadoDebug[e] || 0) + 1;
-  });
-  const debugTxt = Object.entries(estadoDebug).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`${k}:${v}`).join(' | ');
   document.getElementById('kpi-pendientes').innerHTML = `
     <div class="kpi-card blue">
       <div class="label">En Evaluación</div>
       <div class="value">${items.length}</div>
       <div class="sub">licitaciones pendientes de resultado</div>
-      <div style="font-size:9px;color:var(--text-muted);margin-top:4px;word-break:break-all">DEBUG: ${LIC_FETCH_ERR || (debugTxt ? `estados: ${debugTxt}` : 'fetch no ejecutado aún')}</div>
     </div>
     <div class="kpi-card yellow">
       <div class="label">Valor Ofertado (Neto)</div>
@@ -3062,7 +3054,6 @@ function licComputeAll(rawRows) {
     comp_by_year, comp_by_year_monto,
     comp_by_year_tipo, comp_by_year_tipo_monto,
     abiertas, pendientes,
-    _debug_rows: rows.map(r => r.estado), // DEBUG TEMPORAL
   };
 }
 
